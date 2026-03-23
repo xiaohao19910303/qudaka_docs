@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>去打卡 - 附近社交功能原型</title>
+  <style>
+    :root {
+      --bg: #f3efe7;
+      --paper: #fffdf8;
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e7dcc8;
+      --brand: #166534;
+      --brand-strong: #0f4d29;
+      --brand-soft: #dff2dd;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --success: #15803d;
+      --card: #fffaf2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Display", "PingFang SC", sans-serif;
+      background: linear-gradient(180deg, #f7f2e8 0%, #efe8db 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 { text-align: center; color: var(--brand-strong); }
+    .nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+    .nav button {
+      padding: 10px 20px;
+      border: 2px solid var(--brand);
+      background: white;
+      color: var(--brand);
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .nav button:hover { background: var(--brand-soft); }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .phone {
+      width: 375px;
+      margin: 0 auto;
+      background: var(--paper);
+      border-radius: 40px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+      position: relative;
+    }
+    .header {
+      background: var(--brand);
+      color: white;
+      padding: 60px 20px 20px;
+      position: relative;
+    }
+    .header h2 { margin: 0; font-size: 22px; }
+    .header .back {
+      position: absolute;
+      top: 50px;
+      left: 16px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    .content { padding: 20px; }
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      background: var(--card);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--line);
+    }
+    .rank {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 12px;
+    }
+    .rank-1 { background: #fbbf24; color: white; }
+    .rank-2 { background: #9ca3af; color: white; }
+    .rank-3 { background: #b45309; color: white; }
+    .rank-other { background: var(--line); color: var(--muted); }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--brand-soft);
+      margin-right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .info { flex: 1; }
+    .info .name { font-weight: 600; font-size: 16px; }
+    .info .stats { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .gender-badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+    .gender-m { background: #dbeafe; color: #1d4ed8; }
+    .gender-f { background: #fce7f3; color: #be185d; }
+    .pk-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .follow-btn {
+      background: var(--brand);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .follow-btn.followed {
+      background: var(--line);
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--brand);
+      color: white;
+    }
+    .place-rank {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--line);
+    }
+    .place-rank .title {
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    .place-rank .rank-info {
+      color: var(--brand);
+      font-size: 14px;
+    }
+    .invite-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      border: 2px solid var(--brand-soft);
+    }
+    .invite-card h3 { margin: 0 0 12px 0; color: var(--brand); }
+    .invite-card .info-row {
+      display: flex;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .invite-card .label { color: var(--muted); width: 60px; }
+    .invite-card .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 24px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--brand); color: white; }
+    .btn-outline { background: white; color: var(--brand); border: 2px solid var(--brand); }
+    .profile-edit {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 8px; font-weight: 600; }
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      font-size: 16px;
+    }
+    .gender-select {
+      display: flex;
+      gap: 12px;
+    }
+    .gender-option {
+      flex: 1;
+      padding: 16px;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .gender-option.selected {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .bottom-nav {
+      display: flex;
+      background: white;
+      border-top: 1px solid var(--line);
+      padding: 12px 0;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+    .bottom-nav .tab {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+    }
+    .bottom-nav .tab-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+    .pk-result {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .pk-result .vs {
+      font-size: 48px;
+      font-weight: bold;
+      color: var(--accent);
+      margin: 20px 0;
+    }
+    .pk-result .score {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--brand);
+    }
+    .pk-result .winner {
+      background: var(--brand-soft);
+      color: var(--brand-strong);
+      padding: 12px 24px;
+      border-radius: 24px;
+      display: inline-block;
+      margin-top: 20px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏃 附近社交功能原型</h1>
+  
+  <div class="nav">
+    <button onclick="showScreen('nearby-ranking')">附近排行榜</button>
+    <button onclick="showScreen('place-rank')">地点排名</button>
+    <button onclick="showScreen('user-profile-edit')">资料编辑</button>
+    <button onclick="showScreen('invite-checkin')">相约打卡</button>
+    <button onclick="showScreen('pk-result')">PK结果</button>
+    <button onclick="showScreen('following')">关注列表</button>
+  </div>
+
+  <!-- 附近排行榜 -->
+  <div class="screen" id="screen-nearby-ranking">
+    <div class="phone">
+      <div class="header">
+        <button class="back" onclick="showScreen('nearby-ranking')">←</button>
+        <h2>附近打卡榜 · 3月</h2>
+      </div>
+      <div class="content">
+        <div class="tabs">
+          <div class="tab active">附近榜</div>
+          <div class="tab">城市榜</div>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-1">1</div>
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">旅行达人小明 <span class="gender-badge gender-m">男</span></div>
+            <div class="stats">打卡 8 城市 · 32 个地点</div>
+          </div>
+          <button class="pk-btn">PK</button>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-2">2</div>
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">探店女王 <span class="gender-badge gender-f">女</span></div>
+            <div class="stats">打卡 6 城市 · 28 个地点</div>
+          </div>
+          <button class="pk-btn">PK</button>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-3">3</div>
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">citywalker <span class="gender-badge gender-m">男</span></div>
+            <div class="stats">打卡 5 城市 · 21 个地点</div>
+          </div>
+          <button class="follow-btn">关注</button>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-other">4</div>
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">打卡侠 <span class="gender-badge gender-f">女</span></div>
+            <div class="stats">打卡 4 城市 · 15 个地点</div>
+          </div>
+          <button class="follow-btn">关注</button>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-other">5</div>
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">漫步者 <span class="gender-badge gender-m">男</span></div>
+            <div class="stats">打卡 3 城市 · 12 个地点</div>
+          </div>
+          <button class="follow-btn followed">已关注</button>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="tab"><span class="tab-icon">⌂</span>首页</div>
+        <div class="tab"><span class="tab-icon">📍</span>附近</div>
+        <div class="tab"><span class="tab-icon">✓</span>打卡</div>
+        <div class="tab"><span class="tab-icon">◔</span>我的</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 地点排名 -->
+  <div class="screen" id="screen-place-rank">
+    <div class="phone">
+      <div class="header">
+        <button class="back" onclick="showScreen('nearby-ranking')">←</button>
+        <h2>故宫博物院</h2>
+      </div>
+      <div class="content">
+        <div class="place-rank">
+          <div class="title">🎯 您的打卡排名</div>
+          <div class="rank-info" style="font-size: 24px; font-weight: bold; color: var(--brand);">
+            第 127 位
+          </div>
+          <p style="color: var(--muted); margin-top: 8px;">累计已有 2,847 人在此打卡</p>
+        </div>
+        
+        <div class="title" style="margin: 20px 0 12px;">🏆 本周 TOP 10</div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-1">1</div>
+          <div class="avatar">A01</div>
+          <div class="info">
+            <div class="name">打卡 23 次</div>
+            <div class="stats">本周新增</div>
+          </div>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-2">2</div>
+          <div class="avatar">B02</div>
+          <div class="info">
+            <div class="name">打卡 19 次</div>
+            <div class="stats">本周新增</div>
+          </div>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="rank rank-3">3</div>
+          <div class="avatar">C03</div>
+          <div class="info">
+            <div class="name">打卡 15 次</div>
+            <div class="stats">本周新增</div>
+          </div>
+        </div>
+        
+        <button class="btn btn-primary" style="width: 100%; margin-top: 20px;">立即打卡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 资料编辑 -->
+  <div class="screen" id="screen-user-profile-edit">
+    <div class="phone">
+      <div class="header">
+        <button class="back" onclick="showScreen('nearby-ranking')">←</button>
+        <h2>编辑资料</h2>
+      </div>
+      <div class="content">
+        <div class="profile-edit">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <div class="avatar" style="width: 80px; height: 80px; font-size: 36px; margin: 0 auto 12px;">👤</div>
+            <button style="background: var(--brand); color: white; border: none; padding: 8px 20px; border-radius: 20px;">更换头像</button>
+          </div>
+          
+          <div class="form-group">
+            <label>昵称</label>
+            <input type="text" value="旅行达人">
+          </div>
+          
+          <div class="form-group">
+            <label>性别</label>
+            <div class="gender-select">
+              <div class="gender-option selected">
+                <div style="font-size: 24px;">♂️</div>
+                <div>男</div>
+              </div>
+              <div class="gender-option">
+                <div style="font-size: 24px;">♀️</div>
+                <div>女</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <button class="btn btn-primary" style="width: 100%;">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 相约打卡 -->
+  <div class="screen" id="screen-invite-checkin">
+    <div class="phone">
+      <div class="header">
+        <button class="back" onclick="showScreen('nearby-ranking')">←</button>
+        <h2>相约打卡</h2>
+      </div>
+      <div class="content">
+        <div class="invite-card">
+          <h3>🎯 邀请函</h3>
+          <div class="info-row">
+            <span class="label">发起人</span>
+            <span>旅行达人小明</span>
+          </div>
+          <div class="info-row">
+            <span class="label">地点</span>
+            <span>故宫博物院</span>
+          </div>
+          <div class="info-row">
+            <span class="label">时间</span>
+            <span>明天 14:00-16:00</span>
+          </div>
+          <div class="info-row">
+            <span class="label">距离</span>
+            <span>距您 2.3km</span>
+          </div>
+          
+          <div class="actions">
+            <button class="btn btn-primary">接受邀请</button>
+            <button class="btn btn-outline">拒绝</button>
+          </div>
+        </div>
+        
+        <div style="margin-top: 24px;">
+          <div class="title" style="margin-bottom: 12px;">📋 发起新邀请</div>
+          <div class="invite-card">
+            <div class="form-group">
+              <label>选择用户</label>
+              <input type="text" placeholder="输入用户昵称或手机号">
+            </div>
+            <div class="form-group">
+              <label>选择地点</label>
+              <input type="text" placeholder="搜索附近地点">
+            </div>
+            <div class="form-group">
+              <label>约定时间</label>
+              <input type="text" placeholder="选择日期和时间">
+            </div>
+            <button class="btn btn-primary" style="width: 100%;">发送邀请</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PK结果 -->
+  <div class="screen" id="screen-pk-result">
+    <div class="phone">
+      <div class="header">
+        <button class="back" onclick="showScreen('nearby-ranking')">←</button>
+        <h2>PK 结果</h2>
+      </div>
+      <div class="content">
+        <div class="pk-result">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 20px;">
+            <div>
+              <div class="avatar" style="width: 60px; height: 60px; font-size: 24px; margin: 0 auto;">👤</div>
+              <div style="margin-top: 8px; font-weight: 600;">您</div>
+              <div class="score">85</div>
+            </div>
+            <div class="vs">VS</div>
+            <div>
+              <div class="avatar" style="width: 60px; height: 60px; font-size: 24px; margin: 0 auto;">👤</div>
+              <div style="margin-top: 8px; font-weight: 600;">小明</div>
+              <div class="score">92</div>
+            </div>
+          </div>
+          
+          <div class="winner">🏆 小明 获胜</div>
+          
+          <div style="margin-top: 40px; text-align: left;">
+            <div style="padding: 16px; background: var(--card); border-radius: 12px; margin-bottom: 12px;">
+              <div style="color: var(--muted); font-size: 13px;">打卡城市</div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>您: 6</span>
+                <span>小明: 8</span>
+              </div>
+            </div>
+            <div style="padding: 16px; background: var(--card); border-radius: 12px; margin-bottom: 12px;">
+              <div style="color: var(--muted); font-size: 13px;">打卡地点</div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>您: 28</span>
+                <span>小明: 32</span>
+              </div>
+            </div>
+          </div>
+          
+          <button class="btn btn-primary" style="width: 100%; margin-top: 20px;">再来一局</button>
+          <button class="btn btn-outline" style="width: 100%; margin-top: 12px;">返回排行榜</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 关注列表 -->
+  <div class="screen" id="screen-following">
+    <div class="phone">
+      <div class="header">
+        <button class="back" onclick="showScreen('nearby-ranking')">←</button>
+        <h2>我的关注</h2>
+      </div>
+      <div class="content">
+        <div class="tabs">
+          <div class="tab active">关注 12</div>
+          <div class="tab">粉丝 8</div>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">探店女王 <span class="gender-badge gender-f">女</span></div>
+            <div class="stats">打卡 6 城市 · 28 个地点</div>
+          </div>
+          <button class="follow-btn followed">已关注</button>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">citywalker <span class="gender-badge gender-m">男</span></div>
+            <div class="stats">打卡 5 城市 · 21 个地点</div>
+          </div>
+          <button class="follow-btn followed">已关注</button>
+        </div>
+        
+        <div class="ranking-item">
+          <div class="avatar">👤</div>
+          <div class="info">
+            <div class="name">打卡侠 <span class="gender-badge gender-f">女</span></div>
+            <div class="stats">打卡 4 城市 · 15 个地点</div>
+          </div>
+          <button class="follow-btn followed">已关注</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach((screen) => {
+        screen.classList.remove('active');
+      });
+      const target = document.getElementById('screen-' + name);
+      if (target) {
+        target.classList.add('active');
+      }
+    }
+  </script>
+</body>
+</html>

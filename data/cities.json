@@ -1,0 +1,72 @@
+[
+  {
+    "name": "北京",
+    "code": "beijing",
+    "province": "北京市",
+    "population": 2189,
+    "description": "中国的首都，全国政治、文化、国际交往、科技创新中心"
+  },
+  {
+    "name": "上海",
+    "code": "shanghai",
+    "province": "上海市",
+    "population": 2487,
+    "description": "中国的经济、金融、贸易、航运、科技创新中心"
+  },
+  {
+    "name": "杭州",
+    "code": "hangzhou",
+    "province": "浙江省",
+    "population": 1237,
+    "description": "浙江省省会，互联网经济发达，西湖著名"
+  },
+  {
+    "name": "成都",
+    "code": "chengdu",
+    "province": "四川省",
+    "population": 2119,
+    "description": "四川省省会，天府之国，美食之都"
+  },
+  {
+    "name": "西安",
+    "code": "xian",
+    "province": "陕西省",
+    "population": 1318,
+    "description": "陕西省省会，十三朝古都，丝绸之路起点"
+  },
+  {
+    "name": "重庆",
+    "code": "chongqing",
+    "province": "重庆市",
+    "population": 3205,
+    "description": "中国四个直辖市之一，山城，火锅之都"
+  },
+  {
+    "name": "南京",
+    "code": "nanjing",
+    "province": "江苏省",
+    "population": 931,
+    "description": "江苏省省会，六朝古都，中华文明重要发源地"
+  },
+  {
+    "name": "广州",
+    "code": "guangzhou",
+    "province": "广东省",
+    "population": 1881,
+    "description": "广东省省会，千年商都，南方门户"
+  },
+  {
+    "name": "深圳",
+    "code": "shenzhen",
+    "province": "广东省",
+    "population": 1766,
+    "description": "中国第一个经济特区，科技创新前沿城市"
+  },
+  {
+    "name": "苏州",
+    "code": "suzhou",
+    "province": "江苏省",
+    "population": 1275,
+    "description": "江苏省地级市，园林之城，GDP全国前列"
+  }
+]

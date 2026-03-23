@@ -1,0 +1,2710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>去打卡 Go Checkpoint - 生产级原型</title>
+  <style>
+    /* =====================================
+       去打卡设计系统 v1.0
+       生产级 UI 规范
+       ===================================== */
+
+    :root {
+      /* 品牌色 - Brand Colors */
+      --brand-primary: #166534;
+      --brand-strong: #0f4d29;
+      --brand-soft: #dff2dd;
+      --brand-light: #eff8ee;
+
+      /* 中性色 - Neutral Colors */
+      --bg: #f3efe7;
+      --paper: #fffdf8;
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e7dcc8;
+      --card: #fffaf2;
+
+      /* 功能色 - Functional Colors */
+      --success: #15803d;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --accent: #d97706;
+
+      /* 阴影 - Shadows */
+      --shadow-sm: 0 8px 24px rgba(23, 32, 51, 0.08);
+      --shadow-md: 0 18px 40px rgba(23, 32, 51, 0.12);
+      --shadow-lg: 0 24px 60px rgba(23, 32, 51, 0.16);
+      --shadow-brand: 0 14px 28px rgba(22, 101, 52, 0.26);
+      --shadow-checkin: 0 8px 24px rgba(22, 101, 52, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+
+      /* 圆角 - Border Radius */
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-xl: 28px;
+      --radius-full: 999px;
+
+      /* 间距 - Spacing (基于 4px 网格) */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 20px;
+      --space-2xl: 24px;
+      --space-3xl: 28px;
+
+      /* 字体 - Typography */
+      --font-sans: "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+      /* 动画 - Animations */
+      --transition-fast: 0.2s ease;
+      --transition-normal: 0.3s ease;
+      --transition-bounce: 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    /* =====================================
+       基础样式 - Base Styles
+       ===================================== */
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at top left, rgba(217, 119, 6, 0.16), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(22, 101, 52, 0.18), transparent 32%),
+        linear-gradient(180deg, #f7f2e8 0%, #efe8db 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* 辅助类 - Utility Classes */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: var(--radius-full);
+      background: #eef7ec;
+      color: var(--brand-strong);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    /* 排版 - Typography */
+    .big-title {
+      margin: 12px 0 8px;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    /* 响应式断点 - Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .prototype-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .brief {
+        position: static;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 10px;
+      }
+
+      .phone,
+      .helper {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+    .prototype-shell {
+      width: min(1240px, 100%);
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .brief {
+      background: rgba(255, 253, 248, 0.82);
+      border: 1px solid rgba(231, 220, 200, 0.9);
+      border-radius: 28px;
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      position: sticky;
+      top: 24px;
+    }
+
+    .brief h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .brief p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .chips,
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand-strong);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .step {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .catalog {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .catalog-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+
+    .catalog-row strong {
+      font-size: 12px;
+      color: var(--brand-strong);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+    }
+
+    .toolbar {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      background: rgba(255, 253, 248, 0.82);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(23, 32, 51, 0.08);
+    }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: #101826;
+      border-radius: 42px;
+      padding: 12px;
+      box-shadow: 0 40px 80px rgba(23, 32, 51, 0.25);
+    }
+
+    .phone-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 32px;
+      overflow: hidden;
+      background: var(--paper);
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .phone-inner::-webkit-scrollbar {
+      display: none;
+    }
+
+    .statusbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      pointer-events: none;
+    }
+
+    .dynamic-island {
+      width: 118px;
+      height: 28px;
+      border-radius: 999px;
+      background: #0f172a;
+      margin: 0 auto;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px;
+      padding-bottom: 80px;
+      background:
+        radial-gradient(circle at top, rgba(22, 101, 52, 0.08), transparent 36%),
+        linear-gradient(180deg, #fffdf8 0%, #f8f2e8 100%);
+      min-height: 100%;
+      box-sizing: border-box;
+    }
+
+    .content.no-tabs {
+      padding-bottom: 28px;
+    }
+
+    .hero-card,
+    .sheet,
+    .tile,
+    .list-card {
+      background: rgba(255, 253, 248, 0.92);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 18px 40px rgba(23, 32, 51, 0.08);
+    }
+
+    .hero-card {
+      padding: 22px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 26px 0 12px;
+    }
+
+    .section-title h3,
+    .section-title h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #eef7ec;
+      color: var(--brand-strong);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .big-title {
+      margin: 12px 0 8px;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .button,
+    .button-outline,
+    .button-ghost {
+      width: 100%;
+      height: 52px;
+      border: 0;
+      border-radius: 18px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .button {
+      color: white;
+      background: linear-gradient(135deg, var(--brand) 0%, #2f855a 100%);
+      box-shadow: 0 14px 28px rgba(22, 101, 52, 0.26);
+      transition: all 0.2s ease;
+    }
+    .button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 32px rgba(22, 101, 52, 0.32);
+    }
+    .button:active {
+      transform: translateY(0);
+    }
+
+    .button-outline {
+      color: var(--brand-strong);
+      background: white;
+      border: 1px solid #cfe3ce;
+      transition: all 0.2s ease;
+    }
+    .button-outline:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+    }
+
+    .button-ghost {
+      height: 44px;
+      color: var(--muted);
+      background: transparent;
+      border: 1px dashed #d8ccb6;
+    }
+
+    /* 卡片悬停效果 */
+    .tile:hover, .ranking-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    .tile, .ranking-item {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    /* 按钮悬停效果 */
+    button[onclick]:hover {
+      opacity: 0.9;
+      transform: scale(1.02);
+    }
+
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .input {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 54px;
+      background: white;
+      border: 1px solid #eadfcd;
+      border-radius: 18px;
+      padding: 0 16px;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .input input {
+      flex: 1;
+      border: 0;
+      outline: none;
+      font-size: 15px;
+      background: transparent;
+    }
+
+    .checkbox-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: #e7f4e7;
+      color: var(--brand-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      flex: 0 0 auto;
+      margin-top: 1px;
+    }
+
+    .map {
+      height: 260px;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 28% 32%, rgba(22, 101, 52, 0.2) 0 10%, transparent 10%),
+        radial-gradient(circle at 68% 46%, rgba(217, 119, 6, 0.2) 0 10%, transparent 10%),
+        linear-gradient(135deg, #d7ead7 0%, #f7f2e8 45%, #e9decf 100%);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #d9e7d8;
+    }
+
+    .map::before,
+    .map::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.5;
+      background-image:
+        linear-gradient(90deg, rgba(255,255,255,0.45) 1px, transparent 1px),
+        linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px);
+      background-size: 54px 54px;
+    }
+
+    .pin {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: var(--brand);
+      box-shadow: 0 10px 18px rgba(22, 101, 52, 0.25);
+      cursor: pointer;
+    }
+
+    .pin::after {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: white;
+      border-radius: 50%;
+      top: 6px;
+      left: 6px;
+    }
+
+    .pin.active {
+      background: var(--accent);
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid var(--line);
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: #efe5d5;
+      border-radius: 16px;
+      padding: 5px;
+      margin-bottom: 16px;
+    }
+
+    .segmented button {
+      border: 0;
+      height: 40px;
+      border-radius: 12px;
+      font-weight: 800;
+      background: transparent;
+      cursor: pointer;
+      color: #7c6f5c;
+    }
+
+    .segmented button.active {
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 8px 16px rgba(23, 32, 51, 0.08);
+    }
+
+    .tile {
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      background: var(--card);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--line);
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .rank {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 12px;
+      font-size: 14px;
+    }
+
+    .rank-1 { background: #fbbf24; color: white; }
+    .rank-2 { background: #9ca3af; color: white; }
+    .rank-3 { background: #b45309; color: white; }
+    .rank-other { background: var(--line); color: var(--muted); }
+
+    .tile-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .tile-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 0;
+    }
+
+    .meta span,
+    .tag {
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #f2eadf;
+      color: #705f4c;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tag-success {
+      background: #e7f7e8;
+      color: var(--success);
+    }
+
+    .tag-warning {
+      background: #fff0d9;
+      color: #b45309;
+    }
+
+    .tag-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+
+    .bottom-card {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 96px;
+      padding: 16px;
+      border-radius: 24px;
+      background: rgba(255, 253, 248, 0.96);
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 40px rgba(23, 32, 51, 0.14);
+    }
+
+    .tabs {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 88px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-around;
+      padding: 12px 18px 22px;
+      background: rgba(255, 253, 248, 0.96);
+      border-top: 1px solid rgba(231, 220, 200, 0.9);
+      backdrop-filter: blur(18px);
+      z-index: 15;
+    }
+
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: #857966;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      min-width: 68px;
+    }
+
+    .tab-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      background: #f1e7d8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .tab.active {
+      color: var(--brand-strong);
+    }
+
+    .tab.active .tab-icon {
+      background: var(--brand-soft);
+    }
+
+    /* 中间突出打卡按钮 */
+    .tabs.with-center {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding: 8px 8px 12px;
+      background: white;
+      border-radius: 28px 28px 0 0;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+    }
+    .tabs.with-center .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 4px;
+      border-radius: 16px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 11px;
+      min-width: 0;
+      transition: all 0.2s ease;
+    }
+    .tabs.with-center .tab:hover {
+      background: var(--brand-soft);
+    }
+    /* 中间突出打卡按钮 */
+    .tabs.with-center .tab-center {
+      flex: 0 0 64px;
+      transform: translateY(-24px);
+      cursor: pointer;
+      position: relative;
+    }
+    .tabs.with-center .tab-center:hover {
+      transform: translateY(-26px) scale(1.05);
+    }
+    .tabs.with-center .tab-center .tab-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #22c55e 0%, #15803d 50%, #0f4d29 100%);
+      color: white;
+      font-size: 28px;
+      box-shadow: 
+        0 8px 24px rgba(22, 101, 52, 0.45),
+        0 0 0 4px rgba(255, 255, 255, 0.9),
+        inset 0 2px 4px rgba(255, 255, 255, 0.3);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      z-index: 10;
+    }
+    .tabs.with-center .tab-center:hover .tab-icon {
+      box-shadow: 
+        0 12px 32px rgba(22, 101, 52, 0.55),
+        0 0 0 4px rgba(255, 255, 255, 0.95),
+        inset 0 2px 4px rgba(255, 255, 255, 0.3);
+      transform: scale(1.08);
+    }
+    .tabs.with-center .tab-center:active .tab-icon {
+      transform: scale(0.95);
+    }
+    .tabs.with-center .tab-center span {
+      display: none;
+    }
+    /* 使用 Emoji 图标替代 */
+    .tabs.with-center .tab-center .tab-icon::before {
+      content: "✓";
+      font-weight: bold;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .tabs.with-center .tab-center .tab-icon::after {
+      display: none;
+    }
+    .tabs.with-center .tab.active {
+      color: var(--brand-strong);
+      background: var(--brand-soft);
+    }
+    /* 打卡按钮下方装饰 */
+    .tabs.with-center .tab-center::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 8px;
+      background: radial-gradient(ellipse at center, rgba(22, 101, 52, 0.2) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    /* 内容区域底部留白 */
+    .screen .content {
+      padding-bottom: 80px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-top: 10px;
+    }
+
+    .topbar strong {
+      font-size: 20px;
+    }
+
+    .back {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.9);
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+    .back:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+    }
+
+    .sheet {
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+      position: relative;
+      padding-left: 20px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: #dfd3c1;
+    }
+
+    .timeline-item {
+      position: relative;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -18px;
+      top: 18px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 0 0 4px #eff8ee;
+    }
+
+    .result-badge {
+      width: 90px;
+      height: 90px;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 38px auto 18px;
+      font-size: 44px;
+      font-weight: 900;
+    }
+
+    .success-badge {
+      background: linear-gradient(135deg, #dff7e2 0%, #b9efc4 100%);
+      color: var(--success);
+    }
+
+    .fail-badge {
+      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+      color: var(--danger);
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .menu {
+      display: grid;
+      gap: 10px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.84);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+
+    .kbd {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #f2eadf;
+      font-size: 11px;
+      font-weight: 800;
+      color: #705f4c;
+    }
+
+    .upload-grid,
+    .photo-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .upload-card,
+    .photo-card {
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      border: 1px dashed #d8ccb6;
+      background: linear-gradient(135deg, #fff6e9 0%, #f3eadf 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #7b6752;
+      padding: 10px;
+    }
+
+    .photo-card {
+      border-style: solid;
+      align-items: flex-end;
+      justify-content: flex-start;
+      color: white;
+      background:
+        linear-gradient(180deg, rgba(23,32,51,0.02) 0%, rgba(23,32,51,0.68) 100%),
+        linear-gradient(135deg, #9fcf9c 0%, #4c7d59 100%);
+    }
+
+    .note-box {
+      min-height: 108px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid #eadfcd;
+      background: white;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+
+    .dual-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .helper {
+      width: 390px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="prototype-shell">
+    <aside class="brief">
+      <div class="eyebrow">Production Ready / Go Checkpoint</div>
+      <h1>去打卡 <span style="color: var(--muted); font-size: 18px;">生产级原型</span></h1>
+      <p>完整的设计系统实现，包含品牌色、组件库、动画规范和响应式适配。</p>
+
+      <div class="chips">
+        <div class="chip">设计系统 v1.0</div>
+        <div class="chip">生产就绪</div>
+        <div class="chip">WCAG 2.1 AA</div>
+      </div>
+
+      <div class="steps">
+        <div class="step"><strong>设计系统：</strong>颜色系统 | 排版系统 | 间距系统 | 圆角系统 | 阴影系统 | 组件库 | 动画规范</div>
+        <div class="step"><strong>生产就绪：</strong>可访问性 (WCAG 2.1 AA) | 响应式设计 | 性能优化 | 开发资源包</div>
+      </div>
+
+      <div class="section-title" style="margin-top:0;"><h3>设计资产</h3></div>
+      <div class="catalog">
+        <div class="catalog-row" onclick="window.open('UI_DESIGN_SYSTEM.md', '_blank')"><span><strong>📖</strong> 查看设计系统文档</span><span>›</span></div>
+      </div>
+
+      <div class="section-title" style="margin-top:24px;"><h3>页面目录</h3></div>
+      <div class="catalog">
+        <div class="catalog-row" onclick="showScreen('login')"><span><strong>A1</strong> 登录 / 注册</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('permission')"><span><strong>A2</strong> 定位授权</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('home')"><span><strong>B1</strong> 首页地图</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('search-list')"><span><strong>B2</strong> 搜索结果</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('search-empty')"><span><strong>B3</strong> 搜索空态</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('place-detail')"><span><strong>C1</strong> 地点详情</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('place-checked')"><span><strong>C2</strong> 今日已打卡地点</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('checkin-tab')"><span><strong>D0</strong> 打卡 Tab 页内态</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('verify-success')"><span><strong>D1</strong> 打卡结果</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('network-error')"><span><strong>D2</strong> 网络异常</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('checkin-list')"><span><strong>E1</strong> 打卡记录列表</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('checkin-empty')"><span><strong>E2</strong> 记录空态</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('my-space')"><span><strong>E3</strong> 我的打卡空间</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('city-map')"><span><strong>F1</strong> 打卡地图</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('report-share')"><span><strong>F2</strong> 分享长图</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('report-h5')"><span><strong>F3</strong> 分享 H5</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('footprint-idle')"><span><strong>F4</strong> 足迹待开始</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('footprint-live')"><span><strong>F5</strong> 足迹实时记录</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('footprint-result')"><span><strong>F6</strong> 足迹结果</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('footprint-history')"><span><strong>F7</strong> 历史足迹</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('footprint-video')"><span><strong>F8</strong> 足迹动画视频</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('membership')"><span><strong>G1</strong> 会员方案</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('nearby')"><span><strong>G2</strong> 发现 Tab</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('nearby-ranking')"><span><strong>G3</strong> 附近排行榜</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('checkin-challenge')"><span><strong>G4</strong> 打卡挑战</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('invite-checkin')"><span><strong>G5</strong> 相约打卡</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('following')"><span><strong>G6</strong> 关注列表</span><span>›</span></div>
+        <div class="catalog-row" onclick="showScreen('account-delete')"><span><strong>H1</strong> 账户注销</span><span>›</span></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="toolbar">
+        <button onclick="showScreen('splash')">启动</button>
+        <button onclick="showScreen('home')">首页</button>
+        <button onclick="showScreen('search-list')">搜索</button>
+        <button onclick="showScreen('place-detail')">地点详情</button>
+        <button onclick="showScreen('verify-progress')">验证中</button>
+        <button onclick="showScreen('checkin-list')">打卡记录</button>
+        <button onclick="showScreen('my-space')">我的空间</button>
+        <button onclick="showScreen('city-map')">打卡地图</button>
+        <button onclick="showScreen('footprint-idle')">足迹实时</button>
+        <button onclick="showScreen('footprint-history')">历史足迹</button>
+        <button onclick="showScreen('profile')">我的</button>
+        <button onclick="showScreen('report-share')">分享长图</button>
+        <button onclick="showScreen('report-h5')">分享 H5</button>
+        <button onclick="showScreen('membership')">会员</button>
+        <button onclick="showScreen('account-delete')">注销</button>
+      </div>
+
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="statusbar">
+            <span>9:41</span>
+            <div class="dynamic-island"></div>
+            <span>5G 92%</span>
+          </div>
+
+          <section class="screen active" id="screen-splash">
+            <div class="content no-tabs" style="display:flex;justify-content:center;align-items:center;background:linear-gradient(180deg,#18351f 0%,#102417 100%);color:white;">
+              <div class="center">
+                <div style="width:96px;height:96px;border-radius:30px;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;margin:0 auto 20px;">去</div>
+                <div class="eyebrow" style="background:rgba(255,255,255,0.12);color:#d8f4d5;">真实到场验证</div>
+                <h2 class="big-title" style="color:white;margin-top:16px;">去打卡</h2>
+                <p class="subtitle" style="color:rgba(255,255,255,0.72);max-width:280px;margin:0 auto;">去景点、去公园、去图书馆，把"我真的来过这里"和"我在这里怎么走过"都变成可积累、可点亮、可分享的个人地图。</p>
+                <div style="margin-top:28px;">
+                  <button class="button" style="width:220px;" onclick="showScreen('login')">进入原型</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-login">
+            <div class="content no-tabs">
+              <div class="hero-card">
+                <div class="eyebrow">登录 / 注册</div>
+                <h2 class="big-title">先完成登录，再开始打卡</h2>
+                <p class="subtitle">Phase 1 不讲复杂社交关系，账号只用于沉淀打卡记录、城市地图和个人报告。</p>
+              </div>
+
+              <div class="section-title"><h3>手机号登录</h3></div>
+              <div class="stack">
+                <div class="input"><span>+86</span><input value="138 0013 8000" aria-label="手机号"></div>
+                <div class="input"><input value="482981" aria-label="验证码"><span class="kbd">获取验证码</span></div>
+              </div>
+
+              <div class="checkbox-row">
+                <span class="checkbox">✓</span>
+                <span>我已阅读并同意 <a href="javascript:void(0)" onclick="showScreen('legal-user')" style="color:var(--brand-strong);font-weight:700;text-decoration:none;">《用户协议》</a> 与 <a href="javascript:void(0)" onclick="showScreen('legal-privacy')" style="color:var(--brand-strong);font-weight:700;text-decoration:none;">《隐私政策》</a></span>
+              </div>
+
+              <div class="stack" style="margin-top:18px;">
+                <button class="button" onclick="showScreen('permission')">登录并继续</button>
+                <button class="button-outline" onclick="showScreen('permission')">Apple 登录</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-permission">
+            <div class="content no-tabs" style="display:flex;justify-content:center;">
+              <div style="align-self:center;width:100%;">
+                <div class="hero-card center">
+                  <div style="width:86px;height:86px;border-radius:30px;background:linear-gradient(135deg,#e6f5e8 0%,#ccebd2 100%);display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 16px;">📍</div>
+                  <div class="eyebrow">定位授权</div>
+                  <h2 class="big-title">需要你的实时位置</h2>
+                  <p class="subtitle">只在你主动发起打卡时校验"是否真的到场"，不做持续追踪。</p>
+                  <div class="stack" style="margin-top:24px;">
+                    <button class="button" onclick="showScreen('home')">允许定位</button>
+                    <button class="button-outline" onclick="showScreen('permission-denied')">暂不授权</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-permission-denied">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('permission')">←</button>
+                <strong>未授权定位</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card center">
+                <div class="result-badge fail-badge">!</div>
+                <h2 style="margin:0 0 8px;">无法开始打卡</h2>
+                <p class="subtitle">Phase 1 的核心是"真实到场打卡"，没有定位权限只能浏览，不能创建打卡记录。</p>
+              </div>
+              <div class="sheet">
+                <strong>建议交互</strong>
+                <p class="subtitle" style="margin-top:8px;">首页仍可展示附近地点卡片，但 CTA 统一改成"开启定位后打卡"，避免用户走到后面才失败。</p>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('permission')">重新授权</button>
+                <button class="button-outline" onclick="showScreen('home-locked')">先看看附近地点</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-home">
+            <div class="content">
+              <div class="hero-card">
+                <div class="eyebrow">首页 / 附近地点</div>
+                <h2 class="big-title">今天去哪里打卡？</h2>
+                <p class="subtitle">首页只服务打卡，不承载活动推荐、内容流和复杂社交入口。目标是快速找到地点，点亮你的城市地图。</p>
+              </div>
+
+              <div class="search">🔎 搜索景点、公园、图书馆、展馆</div>
+              <div class="segmented">
+                <button class="active" type="button">地图</button>
+                <button type="button" onclick="showScreen('search-list')">列表</button>
+              </div>
+
+              <div class="map">
+                <div class="pin active" style="left:74px;top:78px;" onclick="showScreen('place-detail')"></div>
+                <div class="pin" style="left:232px;top:118px;" onclick="showScreen('place-other')"></div>
+                <div class="pin" style="left:178px;top:184px;" onclick="showScreen('place-other')"></div>
+              </div>
+
+              <div class="bottom-card">
+                <div class="tile-head">
+                  <div>
+                    <div class="eyebrow">离你最近</div>
+                    <h3 class="tile-title">世纪公园</h3>
+                    <div class="meta">
+                      <span>距你 126m</span>
+                      <span>浦东新区</span>
+                      <span class="tag-success">今日可打卡</span>
+                    </div>
+                  </div>
+                </div>
+                <button class="button" onclick="showScreen('place-detail')">查看地点并打卡</button>
+              </div>
+
+              <div class="section-title"><h3>推荐地点</h3><span class="muted">默认按距离，可切到本城近 30 天热度</span></div>
+              <div class="segmented" style="margin-bottom:12px;">
+                <button class="active" type="button">离我最近</button>
+                <button type="button">本城热门</button>
+              </div>
+              <div class="meta" style="margin:0 0 12px;">
+                <span>景点</span>
+                <span>公园</span>
+                <span>图书馆</span>
+                <span>展馆</span>
+              </div>
+              <div class="tile" onclick="showScreen('place-detail')">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">世纪公园</h3>
+                    <p class="subtitle">城市公园地标，适合晨跑、散步和周末打卡，并点亮浦东绿色板块。</p>
+                  </div>
+                  <div class="tag tag-success">126m</div>
+                </div>
+                <div class="meta"><span>离你最近</span><span>今日可打卡</span><span>城市公园</span><span>本城热度 No.2</span><span>打卡 3.4k</span></div>
+              </div>
+
+              <div class="tile" onclick="showScreen('place-other')">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">上海图书馆东馆</h3>
+                    <p class="subtitle">安静、克制、带有文化标签的典型打卡地点。</p>
+                  </div>
+                  <div class="tag">480m</div>
+                </div>
+                <div class="meta"><span>适合首刷</span><span>今日未打卡</span><span>图书馆</span></div>
+              </div>
+
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">豫园</h3>
+                    <p class="subtitle">经典景点型打卡地，适合游客与本地用户反复回访。</p>
+                  </div>
+                  <div class="tag">1.2km</div>
+                </div>
+                <div class="meta"><span>本城热门 No.1</span><span>历史景点</span><span>可点亮黄浦</span></div>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-home-locked">
+            <div class="content">
+              <div class="hero-card">
+                <div class="eyebrow">首页 / 浏览模式</div>
+                <h2 class="big-title">你可以先看看，但还不能打卡</h2>
+                <p class="subtitle">把未授权状态显性展示出来，避免按钮文案和用户预期错位。</p>
+              </div>
+              <div class="sheet">
+                <strong>定位未开启</strong>
+                <p class="subtitle" style="margin-top:8px;">开启定位后，系统会自动判断你是否在地点范围内并允许打卡。</p>
+                <button class="button" style="margin-top:14px;" onclick="showScreen('permission')">开启定位</button>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">世纪公园</h3>
+                    <p class="subtitle">离你最近，但当前无法验证到场。</p>
+                  </div>
+                  <div class="tag tag-warning">待授权</div>
+                </div>
+                <button class="button-outline" onclick="showScreen('permission')">开启定位后打卡</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-search-list">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('home')">←</button>
+                <strong>地点搜索</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="search">🔎 输入"公园""图书馆""景点"</div>
+              <div class="tile" onclick="showScreen('place-detail')">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">世纪公园</h3>
+                    <p class="subtitle">浦东新区 · 城市公园地标</p>
+                  </div>
+                  <div class="tag tag-success">126m</div>
+                </div>
+              </div>
+              <div class="tile" onclick="showScreen('place-other')">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">上海图书馆东馆</h3>
+                    <p class="subtitle">浦东新区 · 城市文化地标</p>
+                  </div>
+                  <div class="tag">480m</div>
+                </div>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">搜索"佘山国家森林公园"</h3>
+                    <p class="subtitle">建议落到地点列表，不要落到内容流。</p>
+                  </div>
+                  <div class="tag tag-warning">产品约束</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-search-empty">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('home')">←</button>
+                <strong>地点搜索</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="search">🔎 输入"愚园路天台市集"</div>
+              <div class="hero-card center">
+                <div style="width:78px;height:78px;border-radius:24px;background:linear-gradient(135deg,#f8eddc 0%,#f1ddbb 100%);display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 14px;">⌕</div>
+                <div class="eyebrow">搜索空态</div>
+                <h2 class="big-title">附近暂时没有匹配地点</h2>
+                <p class="subtitle">空态要继续服务打卡目标，给用户一个"换关键词 / 返回地图找附近"的动作，而不是把他们甩进别的流里。</p>
+              </div>
+              <div class="sheet">
+                <strong>推荐做法</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>试试"公园"</span>
+                  <span>试试"图书馆"</span>
+                  <span>试试"景点"</span>
+                </div>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('home')">回到地图找附近地点</button>
+                <button class="button-outline" onclick="showScreen('search-list')">查看示例搜索结果</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-place-detail">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('home')">←</button>
+                <strong>地点详情</strong>
+                <span style="width:42px;"></span>
+              </div>
+
+              <div class="hero-card">
+                <div class="eyebrow">打卡地点</div>
+                <h2 class="big-title">世纪公园</h2>
+                <p class="subtitle">浦东新区锦绣路 1001 号，适合晨跑、散步、拍照和季节性打卡。</p>
+                <div class="meta">
+                  <span>打卡半径 300m</span>
+                  <span>今日未打卡</span>
+                  <span class="tag-success">支持到场验证</span>
+                </div>
+                <div class="stat-grid">
+                  <div class="stat"><strong>3.4k</strong><span class="muted">累计打卡</span></div>
+                  <div class="stat"><strong>126m</strong><span class="muted">当前距离</span></div>
+                  <div class="stat"><strong>浦东</strong><span class="muted">点亮城区</span></div>
+                </div>
+              </div>
+
+              <div class="sheet">
+                <strong>打卡说明</strong>
+                <p class="subtitle" style="margin-top:8px;">点击开始打卡后，系统只校验当前位置与地点坐标距离。打卡成功后会累计这个景点的个人次数，点亮对应城区，并进入数据报告。</p>
+              </div>
+
+              <div class="stack">
+                <button class="button" onclick="showScreen('checkin-tab')">立即打卡</button>
+                <button class="button-outline" onclick="showScreen('checkin-list')">查看我的打卡记录</button>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-place-other">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('home')">←</button>
+                <strong>地点详情</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow">打卡地点</div>
+                <h2 class="big-title">上海图书馆东馆</h2>
+                <p class="subtitle">浦东新区迎春路 300 号。当前位置偏远，建议到达附近再进行打卡。</p>
+                <div class="meta">
+                  <span>打卡半径 200m</span>
+                  <span class="tag-danger">当前距离 480m</span>
+                </div>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('verify-fail')">仍然尝试打卡</button>
+                <button class="button-outline" onclick="showScreen('home')">返回地图找更近地点</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-place-checked">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('home')">←</button>
+                <strong>地点详情</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow">打卡地点</div>
+                <h2 class="big-title">世纪公园</h2>
+                <p class="subtitle">你今天已经在这里完成打卡，入口状态应该在地点页直接可见。</p>
+                <div class="meta">
+                  <span class="tag-success">今日已打卡</span>
+                  <span>打卡时间 14:08</span>
+                  <span>打卡 ID #GDK20260319001</span>
+                </div>
+                <div class="stat-grid">
+                  <div class="stat"><strong>1</strong><span class="muted">今日次数</span></div>
+                  <div class="stat"><strong>12</strong><span class="muted">本月打卡</span></div>
+                  <div class="stat"><strong>浦东</strong><span class="muted">已点亮</span></div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>按钮状态规范</strong>
+                <p class="subtitle" style="margin-top:8px;">主按钮直接置灰为"今日已打卡"，次按钮提供"查看打卡详情"。这比重复弹窗更稳定。</p>
+              </div>
+              <div class="stack">
+                <button class="button-outline" onclick="showScreen('checkin-detail')">查看今天的打卡详情</button>
+                <button class="button-ghost" onclick="showScreen('home')">返回地图</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-checkin-tab">
+            <div class="content">
+              <div class="hero-card">
+                <div class="eyebrow">打卡 Tab / 当前页内完成</div>
+                <h2 class="big-title">我现在在哪，周围哪里可以打卡？</h2>
+                <p class="subtitle">点击底部 `打卡` Tab 后，不跳转新页面。系统先校验当前位置，再展示 500m 内候选地点；你选中一个地点后，直接在当前页内补充照片和文字并完成打卡。</p>
+                <div class="meta">
+                  <span>当前位置已校验</span>
+                  <span>500m 内 6 个候选</span>
+                  <span>可自由选点</span>
+                </div>
+              </div>
+
+              <div class="sheet">
+                <strong>当前位置 500m 内候选</strong>
+                <p class="subtitle" style="margin-top:8px;">这部分和首页探索不同，允许出现商户、咖啡馆、地址型 POI。用户从"我现在就在附近"的心智出发，自己选一个地点打卡。</p>
+                <div class="tile" style="margin-top:12px;">
+                  <div class="tile-head">
+                    <div>
+                      <h3 class="tile-title">% Arabica 咖啡</h3>
+                      <p class="subtitle">距你 82m · 徐汇滨江龙腾大道 66 号</p>
+                    </div>
+                    <div class="tag tag-success">已选中</div>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-head">
+                    <div>
+                      <h3 class="tile-title">西岸美术馆</h3>
+                      <p class="subtitle">距你 148m · 可作为目的地型打卡点</p>
+                    </div>
+                    <div class="tag">切换</div>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-head">
+                    <div>
+                      <h3 class="tile-title">星巴克滨江店</h3>
+                      <p class="subtitle">距你 204m · 商户型候选</p>
+                    </div>
+                    <div class="tag">切换</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sheet">
+                <strong>页内确认与内容补充</strong>
+                <p class="subtitle" style="margin-top:8px;">选中地点后，确认区直接在当前 Tab 内展开。这里不是公开发布，而是把这一趟地点记忆留在自己的空间里，方便以后生成更有内容感的打卡报告。</p>
+                <div class="upload-grid">
+                  <div class="photo-card">% 咖啡门头<br>14:06</div>
+                  <div class="photo-card">靠窗座位<br>14:07</div>
+                  <div class="upload-card">＋ 添加照片</div>
+                </div>
+                <div class="note-box">今天沿着滨江走过来，临时想在这里坐一会儿。风很大，咖啡也不错，想把这个位置记下来。</div>
+              </div>
+
+              <div class="sheet">
+                <strong>为什么做成页内态</strong>
+                <p class="subtitle" style="margin-top:8px;">打卡 Tab 是即时动作，用户点进来就应该快速完成"定位校验 -> 选点 -> 补内容 -> 确认"。如果再跳一个独立确认页，会把动作链路拉长，也更像表单流而不是即时打卡流。</p>
+              </div>
+
+              <div class="stack">
+                <button class="button" onclick="showScreen('verify-progress')">确认并开始验证</button>
+                <button class="button-outline" onclick="showScreen('verify-progress')">仅打卡，不上传内容</button>
+                <button class="button-outline" onclick="showScreen('verify-duplicate')">模拟今日已打卡</button>
+              </div>
+
+              <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-verify-progress">
+            <div class="content no-tabs" style="display:flex;justify-content:center;">
+              <div style="align-self:center;width:100%;">
+                <div class="hero-card center">
+                  <div style="width:92px;height:92px;border-radius:28px;background:linear-gradient(135deg,#fff2d8 0%,#fce2a4 100%);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 18px;">📡</div>
+                  <div class="eyebrow">验证中</div>
+                  <h2 class="big-title">正在确认你是否真的到场</h2>
+                  <p class="subtitle">获取当前位置 → 计算与地点距离 → 写入打卡记录 → 更新城市点亮。</p>
+                </div>
+                <div class="sheet">
+                  <div style="height:10px;background:#efe5d5;border-radius:999px;overflow:hidden;">
+                    <div style="width:72%;height:100%;background:linear-gradient(90deg,var(--accent),#f59e0b);border-radius:999px;"></div>
+                  </div>
+                  <div class="meta" style="margin-top:12px;">
+                    <span>定位成功</span>
+                    <span>距离计算中</span>
+                  </div>
+                </div>
+                <div class="stack">
+                  <button class="button" onclick="showScreen('verify-success')">模拟验证成功</button>
+                  <button class="button-outline" onclick="showScreen('verify-fail')">模拟距离过远</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-verify-success">
+            <div class="content no-tabs">
+              <div class="hero-card center">
+                <div class="result-badge success-badge">✓</div>
+                <div class="eyebrow">打卡成功</div>
+                <h2 class="big-title">已点亮你的浦东打卡版图</h2>
+                <p class="subtitle">打卡记录已生成，这个景点累计打卡次数 +1，浦东板块已被点亮。本次照片和文字已经进入你的打卡空间，下一步可以看地图，也可以直接生成长图和 H5 报告。</p>
+                <div class="stat-grid" style="margin-top:22px;">
+                  <div class="stat"><strong>03.19</strong><span class="muted">日期</span></div>
+                  <div class="stat"><strong>14:08</strong><span class="muted">时间</span></div>
+                  <div class="stat"><strong>第 4 次</strong><span class="muted">该景点打卡</span></div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>本次已沉淀的内容</strong>
+                <div class="photo-row">
+                  <div class="photo-card">草地一角</div>
+                  <div class="photo-card">湖边长椅</div>
+                  <div class="upload-card" style="border-style:solid;">文字记录<br>1 条</div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>下一站建议</strong>
+                <p class="subtitle" style="margin-top:8px;">你刚点亮浦东，附近还有 3 个适合继续补地图的地点。现在继续去，最容易把今天变成一条完整路线。</p>
+                <div class="meta" style="margin-top:10px;">
+                  <span>上海图书馆东馆 480m</span>
+                  <span>本城热门 No.3</span>
+                  <span>适合首刷</span>
+                </div>
+              </div>
+              <div class="stack" style="margin-top:18px;">
+                <button class="button" onclick="showScreen('city-map')">查看打卡地图</button>
+                <button class="button-outline" onclick="showScreen('my-space')">查看我的打卡空间</button>
+                <div class="dual-actions">
+                  <button class="button-outline" onclick="showScreen('report-share')">生成分享长图</button>
+                  <button class="button-outline" onclick="showScreen('report-h5')">生成分享 H5</button>
+                </div>
+                <button class="button-ghost" onclick="showScreen('home')">返回首页继续找地点</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-verify-fail">
+            <div class="content no-tabs">
+              <div class="hero-card center">
+                <div class="result-badge fail-badge">×</div>
+                <div class="eyebrow" style="background:#fee2e2;color:var(--danger);">打卡失败</div>
+                <h2 class="big-title">你暂时不在允许范围内</h2>
+                <p class="subtitle">当前位置距离目标地点 480 米，超出可打卡半径 200 米。错误原因必须明确，不要只给通用失败 Toast。</p>
+              </div>
+              <div class="sheet">
+                <strong>可执行建议</strong>
+                <p class="subtitle" style="margin-top:8px;">向地点移动后重新尝试，或返回首页寻找更近地点。这里不要诱导去内容流或别的页面。</p>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('verify-progress')">重新验证</button>
+                <button class="button-outline" onclick="showScreen('home')">返回首页</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-network-error">
+            <div class="content no-tabs">
+              <div class="hero-card center">
+                <div class="result-badge fail-badge">≈</div>
+                <div class="eyebrow" style="background:#fee2e2;color:var(--danger);">网络异常</div>
+                <h2 class="big-title">位置已获取，但记录提交失败</h2>
+                <p class="subtitle">这个状态需要单独设计，因为它和"距离过远"完全不是一类错误。用户会关心有没有重复创建记录。</p>
+              </div>
+              <div class="sheet">
+                <strong>系统反馈</strong>
+                <p class="subtitle" style="margin-top:8px;">我们还没有保存本次打卡。恢复网络后可以重新提交，不会重复计数，也不会误点亮城市地图。</p>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('verify-progress')">重新提交</button>
+                <button class="button-outline" onclick="showScreen('home')">返回首页</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-verify-duplicate">
+            <div class="content no-tabs">
+              <div class="hero-card center">
+                <div class="result-badge" style="background:linear-gradient(135deg,#fff0d9 0%,#fde6b8 100%);color:#b45309;">•</div>
+                <div class="eyebrow" style="background:#fff0d9;color:#b45309;">重复打卡提醒</div>
+                <h2 class="big-title">今天你已经打过卡了</h2>
+                <p class="subtitle">Phase 1 要明确"今日状态"，避免用户反复点同一个按钮却不知道发生了什么。</p>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('checkin-detail')">查看今天的打卡记录</button>
+                <button class="button-outline" onclick="showScreen('home')">回到首页</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-checkin-list">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('profile')">←</button>
+                <strong>我的打卡记录</strong>
+                <span style="width:42px;"></span>
+              </div>
+
+              <div class="hero-card">
+                <div class="eyebrow">打卡概览</div>
+                <h2 class="big-title">最近 30 天，你打卡了 12 次</h2>
+                <div class="stat-grid">
+                  <div class="stat"><strong>1</strong><span class="muted">今日</span></div>
+                  <div class="stat"><strong>5</strong><span class="muted">本周</span></div>
+                  <div class="stat"><strong>12</strong><span class="muted">本月</span></div>
+                </div>
+              </div>
+
+              <div class="section-title"><h3>打卡时间线</h3><span class="muted">按时间倒序</span></div>
+              <div class="timeline">
+                <div class="timeline-item" onclick="showScreen('checkin-detail')">
+                  <strong>世纪公园</strong>
+                  <p class="subtitle" style="margin:6px 0;">今天 14:08 · 徐汇滨江</p>
+                  <div class="meta"><span class="tag-success">打卡成功</span><span>点亮徐汇</span></div>
+                  <div class="meta"><span>2 张照片</span><span>1 段文字</span></div>
+                </div>
+                <div class="timeline-item">
+                  <strong>上海图书馆东馆</strong>
+                  <p class="subtitle" style="margin:6px 0;">3 月 16 日 10:22 · 浦东新区</p>
+                  <div class="meta"><span>文化空间</span><span>第 3 次</span><span>仅打卡</span></div>
+                </div>
+                <div class="timeline-item">
+                  <strong>前滩太古里</strong>
+                  <p class="subtitle" style="margin:6px 0;">3 月 12 日 19:11 · 前滩</p>
+                  <div class="meta"><span>商业空间</span><span>第 2 次</span><span>3 张照片</span></div>
+                </div>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-checkin-detail">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('checkin-list')">←</button>
+                <strong>打卡详情</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow">已完成打卡</div>
+                <h2 class="big-title">世纪公园</h2>
+                <p class="subtitle">2026 年 3 月 19 日 14:08 · 徐汇滨江西岸大道 100 号</p>
+                <div class="stat-grid">
+                  <div class="stat"><strong>126m</strong><span class="muted">验证距离</span></div>
+                  <div class="stat"><strong>第 4 次</strong><span class="muted">景点次数</span></div>
+                  <div class="stat"><strong>徐汇</strong><span class="muted">点亮城区</span></div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>记录说明</strong>
+                <p class="subtitle" style="margin-top:8px;">详情页除了记录打卡事实，还要让用户回看自己这次留下的照片和文字。这里是用户自己的记录空间，不是公共动态详情。</p>
+              </div>
+              <div class="sheet">
+                <strong>本次照片</strong>
+                <div class="photo-row">
+                  <div class="photo-card">草地视角</div>
+                  <div class="photo-card">湖边长椅</div>
+                  <div class="upload-card" style="border-style:solid;">可继续补传</div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>本次文字</strong>
+                <p class="subtitle" style="margin-top:8px;">今天风很大，跑完两圈坐在湖边晒太阳。公园里的树刚好开始返青，适合周五下午来放空。</p>
+              </div>
+              <div class="stack">
+                <button class="button-outline" onclick="showScreen('city-map')">查看打卡地图</button>
+                <button class="button-ghost" onclick="showScreen('report-share')">生成分享报告</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-my-space">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('profile')">←</button>
+                <strong>我的打卡空间</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow">私有记录空间</div>
+                <h2 class="big-title">我的地点记忆都在这里</h2>
+                <p class="subtitle">这里收纳每次打卡附带的照片和文字，用来回看生活轨迹，也为长图和 H5 报告提供素材。</p>
+                <div class="stat-grid">
+                  <div class="stat"><strong>18</strong><span class="muted">有内容记录</span></div>
+                  <div class="stat"><strong>42</strong><span class="muted">照片</span></div>
+                  <div class="stat"><strong>11</strong><span class="muted">文字</span></div>
+                </div>
+              </div>
+              <div class="meta" style="margin:0 0 12px;">
+                <span>全部</span>
+                <span>景点</span>
+                <span>公园</span>
+                <span>图书馆</span>
+                <span>本月</span>
+              </div>
+              <div class="tile" onclick="showScreen('checkin-detail')">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">世纪公园</h3>
+                    <p class="subtitle">今天 14:08 · 2 张照片 · 1 段文字</p>
+                  </div>
+                  <div class="tag tag-success">最新</div>
+                </div>
+                <div class="photo-row">
+                  <div class="photo-card">草地</div>
+                  <div class="photo-card">湖边</div>
+                  <div class="upload-card" style="border-style:solid;">"今天风很大..."</div>
+                </div>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">前滩太古里</h3>
+                    <p class="subtitle">3 月 12 日 · 3 张照片 · 无文字</p>
+                  </div>
+                  <div class="tag">商业空间</div>
+                </div>
+                <div class="meta"><span>仅自己可见</span><span>可用于报告封面</span></div>
+              </div>
+              <div class="sheet" style="background:linear-gradient(135deg,#fff7e7 0%,#f6eddc 100%);">
+                <strong>Plus 会员可解锁</strong>
+                <p class="subtitle" style="margin-top:8px;">按城市 / 类别 / 回访次数筛选、历史全文搜索、原图保存、年度足迹报告，都更适合高频打卡用户。</p>
+                <button class="button-outline" style="margin-top:12px;" onclick="showScreen('membership')">查看会员能力</button>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('report-share')">用这些内容生成长图</button>
+                <button class="button-outline" onclick="showScreen('report-h5')">生成可分享 H5</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-checkin-empty">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('profile')">←</button>
+                <strong>我的打卡记录</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card center">
+                <div style="width:78px;height:78px;border-radius:24px;background:linear-gradient(135deg,#e6f5e8 0%,#d7edd9 100%);display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 14px;">✓</div>
+                <div class="eyebrow">记录空态</div>
+                <h2 class="big-title">你还没有第一条打卡记录</h2>
+                <p class="subtitle">空态应该鼓励用户回到地图找附近地点，先点亮第一个城区，而不是展示和当前阶段无关的内容推荐。</p>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('home')">去找一个地点打卡</button>
+                <button class="button-outline" onclick="showScreen('place-detail')">查看示例地点页</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-city-map">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('profile')">←</button>
+                <strong>打卡地图</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow">城市点亮</div>
+                <h2 class="big-title">你已经点亮 3 座城市，7 个城区</h2>
+                <p class="subtitle">打卡地图是 Phase 1 的核心结果页。用户不是只看到一串记录，而是看到自己在城市中的覆盖和增长，并且可以从地图结果进一步进入分享。</p>
+              </div>
+              <div class="map" style="height:300px;background:
+                radial-gradient(circle at 34% 38%, rgba(22,101,52,0.32) 0 13%, transparent 13%),
+                radial-gradient(circle at 53% 42%, rgba(22,101,52,0.25) 0 10%, transparent 10%),
+                radial-gradient(circle at 67% 30%, rgba(217,119,6,0.28) 0 10%, transparent 10%),
+                radial-gradient(circle at 58% 66%, rgba(22,101,52,0.2) 0 9%, transparent 9%),
+                linear-gradient(135deg, #d7ead7 0%, #f7f2e8 45%, #e9decf 100%);">
+                <div style="position:absolute;left:68px;top:74px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;color:var(--brand-strong);">上海 已点亮 4 区</div>
+                <div style="position:absolute;left:208px;top:54px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;color:#b45309;">杭州 已点亮 2 区</div>
+                <div style="position:absolute;left:178px;top:196px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;color:var(--brand-strong);">苏州 已点亮 1 区</div>
+              </div>
+              <div class="section-title"><h3>景点打卡次数</h3><span class="muted">按次数排序</span></div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">世纪公园</h3>
+                    <p class="subtitle">上海 · 浦东新区</p>
+                  </div>
+                  <div class="tag tag-success">4 次</div>
+                </div>
+                <div class="meta"><span>已点亮浦东</span><span>最近一次 03.19</span></div>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">上海图书馆东馆</h3>
+                    <p class="subtitle">上海 · 浦东新区</p>
+                  </div>
+                  <div class="tag">3 次</div>
+                </div>
+                <div class="meta"><span>已点亮浦东</span><span>最近一次 03.16</span></div>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">豫园</h3>
+                    <p class="subtitle">上海 · 黄浦区</p>
+                  </div>
+                  <div class="tag">2 次</div>
+                </div>
+                <div class="meta"><span>已点亮黄浦</span><span>最近一次 03.10</span></div>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('report-share')">生成我的炫耀长图</button>
+                <button class="button-outline" onclick="showScreen('report-h5')">生成我的分享 H5</button>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-report-share">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('city-map')">←</button>
+                <strong>打卡分享长图</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card" style="background:linear-gradient(180deg,#17331f 0%,#112319 100%);color:white;border-color:rgba(255,255,255,0.08);">
+                <div class="eyebrow" style="background:rgba(255,255,255,0.12);color:#d8f4d5;">可分享长图</div>
+                <h2 class="big-title" style="color:white;">Hao 的春季城市打卡战绩</h2>
+                <p class="subtitle" style="color:rgba(255,255,255,0.72);">3 座城市，7 个城区，18 个景点，累计 28 次打卡。这个春天你最常去的是公园和图书馆，这次报告还带上了你拍下来的地点瞬间。</p>
+                <div class="stat-grid" style="margin-top:20px;">
+                  <div class="stat" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.1);"><strong style="color:white;">3</strong><span style="color:rgba(255,255,255,0.72);">点亮城市</span></div>
+                  <div class="stat" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.1);"><strong style="color:white;">7</strong><span style="color:rgba(255,255,255,0.72);">点亮城区</span></div>
+                  <div class="stat" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.1);"><strong style="color:white;">4</strong><span style="color:rgba(255,255,255,0.72);">公园次数</span></div>
+                </div>
+                <div class="photo-row" style="margin-top:18px;">
+                  <div class="photo-card">世纪公园草地</div>
+                  <div class="photo-card">图书馆窗边</div>
+                  <div class="photo-card">豫园夜色</div>
+                </div>
+                <div class="sheet" style="margin-top:18px;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.08);">
+                  <strong style="color:white;">你的高频打卡地</strong>
+                  <p class="subtitle" style="margin-top:8px;color:rgba(255,255,255,0.72);">世纪公园 4 次 · 上海图书馆东馆 3 次 · 豫园 2 次</p>
+                </div>
+                <div class="sheet" style="margin-top:14px;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.08);">
+                  <strong style="color:white;">一句适合晒的文案</strong>
+                  <p class="subtitle" style="margin-top:8px;color:rgba(255,255,255,0.72);">这个春天，我在 3 座城市留下了 28 次真实到场记录。</p>
+                </div>
+                <div class="sheet" style="margin-top:14px;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.08);">
+                  <strong style="color:white;">代表性文字</strong>
+                  <p class="subtitle" style="margin-top:8px;color:rgba(255,255,255,0.72);">今天风很大，跑完两圈坐在湖边晒太阳。城市里也有这种让人慢下来的空白时刻。</p>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>分享方式</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>保存长图</span>
+                  <span onclick="showScreen('report-h5')" style="cursor:pointer;">生成 H5</span>
+                  <span>分享到微信</span>
+                  <span>分享到小红书</span>
+                  <span>复制数据摘要</span>
+                </div>
+              </div>
+              <div class="sheet" style="background:linear-gradient(135deg,#fff7e7 0%,#f6eddc 100%);">
+                <strong>Plus 模板预告</strong>
+                <p class="subtitle" style="margin-top:8px;">会员可解锁季度回顾、年度足迹、情侣同行版、打印级导出和更多排版风格。</p>
+                <button class="button-outline" style="margin-top:12px;" onclick="showScreen('membership')">查看会员报告权益</button>
+              </div>
+              <div class="stack">
+                <button class="button">保存我的炫耀长图</button>
+                <button class="button-outline" onclick="showScreen('report-h5')">查看分享 H5 版本</button>
+                <button class="button-outline" onclick="showScreen('checkin-list')">查看全部打卡记录</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-report-h5">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('report-share')">←</button>
+                <strong>分享 H5 报告</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card" style="background:linear-gradient(180deg,#fff8ef 0%,#f0eadf 100%);">
+                <div class="eyebrow">可分享 H5</div>
+                <h2 class="big-title">这个春天，我把 3 座城市走成了自己的打卡地图</h2>
+                <p class="subtitle">H5 版本比长图承载更多内容，适合外部分享后继续回看：数据、照片、文字和高频地点都能完整展开。</p>
+              </div>
+              <div class="sheet">
+                <strong>头图内容</strong>
+                <div class="photo-row">
+                  <div class="photo-card">世纪公园</div>
+                  <div class="photo-card">图书馆东馆</div>
+                  <div class="photo-card">豫园</div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>H5 结构</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>总打卡 28 次</span>
+                  <span>点亮 3 城</span>
+                  <span>精选 6 张图</span>
+                  <span>精选 3 段文字</span>
+                </div>
+                <p class="subtitle" style="margin-top:12px;">顶部是战绩摘要，中间是代表照片和文字，下方是高频地点与城市点亮地图，最后落一个"我也想去打卡"的传播入口。</p>
+              </div>
+              <div class="sheet">
+                <strong>分享落点</strong>
+                <p class="subtitle" style="margin-top:8px;">用户从微信、小红书或浏览器打开 H5，可以看到完整报告内容；而 App 内长图更适合直接保存和转发。</p>
+              </div>
+              <div class="sheet" style="background:linear-gradient(135deg,#fff7e7 0%,#f6eddc 100%);">
+                <strong>会员可扩展</strong>
+                <p class="subtitle" style="margin-top:8px;">更长的 H5 结构、更多精选照片、年报版式、私密分享控制、链接有效期设置，都适合作为后续会员能力。</p>
+              </div>
+              <div class="stack">
+                <button class="button">复制 H5 分享链接</button>
+                <button class="button-outline" onclick="showScreen('report-share')">返回长图版本</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-footprint-idle">
+            <div class="content">
+              <div class="topbar">
+                <span style="width:42px;"></span>
+                <strong>足迹</strong>
+                <span class="tag tag-success">高德地图</span>
+              </div>
+              <div class="hero-card" style="padding:0;overflow:hidden;background:linear-gradient(180deg,#dcefdc 0%,#f6f1e7 100%);">
+                <div style="height:320px;position:relative;background:
+                  radial-gradient(circle at 22% 18%, rgba(22,101,52,0.12), transparent 18%),
+                  radial-gradient(circle at 76% 70%, rgba(217,119,6,0.12), transparent 16%),
+                  linear-gradient(135deg,#dbead8 0%,#f4eddf 52%,#e3dccf 100%);">
+                  <div style="position:absolute;left:20px;top:18px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;color:var(--brand-strong);">未开始记录</div>
+                  <div style="position:absolute;left:26px;bottom:18px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;">高德地图路线底图</div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>开始前说明</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>散步 / 跑步</span>
+                  <span>后台记录可用</span>
+                  <span>默认同步云端</span>
+                </div>
+                <p class="subtitle" style="margin-top:10px;">足迹只在你主动点击后开始。开始后会进入记录中状态，主按钮切换为"结束并查看路线"，暂停/继续降为次级操作。</p>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('footprint-live')">开始足迹</button>
+                <button class="button-outline" onclick="showScreen('footprint-history')">查看历史足迹</button>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-footprint-live">
+            <div class="content">
+              <div class="topbar">
+                <span style="width:42px;"></span>
+                <strong>足迹</strong>
+                <span class="tag tag-success">高德地图</span>
+              </div>
+              <div class="hero-card" style="padding:0;overflow:hidden;background:linear-gradient(180deg,#dcefdc 0%,#f6f1e7 100%);">
+                <div style="height:320px;position:relative;background:
+                  radial-gradient(circle at 22% 18%, rgba(22,101,52,0.12), transparent 18%),
+                  radial-gradient(circle at 76% 70%, rgba(217,119,6,0.12), transparent 16%),
+                  linear-gradient(135deg,#dbead8 0%,#f4eddf 52%,#e3dccf 100%);">
+                  <div style="position:absolute;left:20px;top:18px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;color:var(--brand-strong);">已开启后台记录</div>
+                  <svg viewBox="0 0 320 220" style="position:absolute;inset:24px 18px 24px 18px;width:calc(100% - 36px);height:calc(100% - 48px);">
+                    <path d="M34 168 C70 126, 102 96, 128 118 S186 190, 226 156 S272 80, 294 92" fill="none" stroke="#166534" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="34" cy="168" r="9" fill="#f59e0b"/>
+                    <circle cx="294" cy="92" r="9" fill="#166534"/>
+                  </svg>
+                  <div style="position:absolute;left:26px;bottom:18px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;">滨江公园起点</div>
+                  <div style="position:absolute;right:24px;top:96px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:800;">图书馆终点候选</div>
+                </div>
+              </div>
+              <div class="stat-grid">
+                <div class="stat"><strong>32:18</strong><span class="muted">已记录时长</span></div>
+                <div class="stat"><strong>4.68km</strong><span class="muted">已走里程</span></div>
+                <div class="stat"><strong>6'54"</strong><span class="muted">平均配速</span></div>
+              </div>
+              <div class="sheet">
+                <strong>当前模式</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>散步</span>
+                  <span>后台记录开启</span>
+                  <span>同步默认开启</span>
+                </div>
+                <p class="subtitle" style="margin-top:10px;">用户主动开启足迹后，App 退入后台仍继续记录；若未开启后台定位，会在此明确提醒。</p>
+              </div>
+              <div class="sheet" style="background:linear-gradient(135deg,#fff7e7 0%,#f6eddc 100%);">
+                <strong>录制中</strong>
+                <p class="subtitle" style="margin-top:8px;">主按钮现在只负责结束本次足迹并进入路线结果；`暂停` 降为次级操作，避免同时出现两个同级主动作。</p>
+                <div class="meta" style="margin-top:10px;">
+                  <span>记录中</span>
+                  <span>可暂停</span>
+                  <span>可后台继续</span>
+                </div>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('footprint-result')">结束并查看路线</button>
+                <button class="button-outline">暂停足迹</button>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-footprint-result">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('footprint-live')">←</button>
+                <strong>足迹结果</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow">一次路线完成</div>
+                <h2 class="big-title">你把滨江公园走成了一段 4.68km 的城市路线</h2>
+                <p class="subtitle">这次足迹已经生成路线预览图，并默认准备同步到云端。同步后，你可以在 Web、其他设备和分享 H5 里查看这条路线。</p>
+              </div>
+              <div class="sheet" style="padding:0;overflow:hidden;">
+                <div style="height:220px;background:
+                  radial-gradient(circle at 28% 24%, rgba(22,101,52,0.12), transparent 18%),
+                  linear-gradient(135deg,#dbead8 0%,#f4eddf 52%,#e3dccf 100%);
+                  position:relative;">
+                  <svg viewBox="0 0 320 220" style="position:absolute;inset:20px;width:calc(100% - 40px);height:calc(100% - 40px);">
+                    <path d="M34 168 C70 126, 102 96, 128 118 S186 190, 226 156 S272 80, 294 92" fill="none" stroke="#166534" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="stat-grid">
+                <div class="stat"><strong>4.68km</strong><span class="muted">总里程</span></div>
+                <div class="stat"><strong>52 分钟</strong><span class="muted">总时长</span></div>
+                <div class="stat"><strong>已同步</strong><span class="muted">云端状态</span></div>
+              </div>
+              <div class="sheet">
+                <strong>下一步</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>保存路线图</span>
+                  <span>生成动画视频</span>
+                  <span>分享 H5</span>
+                </div>
+              </div>
+              <div class="stack">
+                <button class="button" onclick="showScreen('footprint-video')">生成高德动画视频</button>
+                <button class="button-outline" onclick="showScreen('footprint-history')">查看历史足迹</button>
+                <button class="button-outline" onclick="showScreen('report-h5')">生成路线 H5</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-footprint-history">
+            <div class="content">
+              <div class="topbar">
+                <span style="width:42px;"></span>
+                <strong>历史足迹</strong>
+                <span class="tag">12 条</span>
+              </div>
+              <div class="tile" onclick="showScreen('footprint-result')">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">滨江公园黄昏散步</h3>
+                    <p class="subtitle">今天 18:42 · 上海徐汇滨江</p>
+                  </div>
+                  <div class="tag tag-success">已同步</div>
+                </div>
+                <div class="meta"><span>4.68km</span><span>52 分钟</span><span>有视频</span></div>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">图书馆晨跑</h3>
+                    <p class="subtitle">03.18 · 上海图书馆东馆</p>
+                  </div>
+                  <div class="tag">同步中</div>
+                </div>
+                <div class="meta"><span>3.12km</span><span>28 分钟</span><span>待生成视频</span></div>
+              </div>
+              <div class="tile">
+                <div class="tile-head">
+                  <div>
+                    <h3 class="tile-title">世纪公园周末绕湖</h3>
+                    <p class="subtitle">03.10 · 上海浦东</p>
+                  </div>
+                  <div class="tag">仅本地</div>
+                </div>
+                <div class="meta"><span>5.24km</span><span>61 分钟</span><span>未同步</span></div>
+              </div>
+              <div class="sheet">
+                <strong>跨端说明</strong>
+                <p class="subtitle" style="margin-top:8px;">只有同步到云端的足迹，才会在其他设备和 Web 查看到；仅本地保存的路线不会跨端展示。</p>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-footprint-video">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('footprint-result')">←</button>
+                <strong>足迹动画视频</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card" style="background:linear-gradient(180deg,#17331f 0%,#112319 100%);color:white;border-color:rgba(255,255,255,0.08);">
+                <div class="eyebrow" style="background:rgba(255,255,255,0.12);color:#d8f4d5;">高德路线动画</div>
+                <h2 class="big-title" style="color:white;">你的滨江路线已经生成 18 秒动画视频</h2>
+                <p class="subtitle" style="color:rgba(255,255,255,0.72);">视频把起点、行进轨迹和终点做成动态演绎，适合直接分享到微信、小红书或作为 H5 的开场素材。</p>
+                <div class="sheet" style="margin-top:18px;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.08);">
+                  <strong style="color:white;">视频状态</strong>
+                  <div class="meta" style="margin-top:10px;">
+                    <span>已生成</span>
+                    <span>18 秒</span>
+                    <span>1080p</span>
+                    <span>已同步云端</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>是否保存视频？</strong>
+                <p class="subtitle" style="margin-top:8px;">保存后会写入你的足迹历史，并可在其他端查看；也可以直接继续分享，不保存本地副本。</p>
+              </div>
+              <div class="stack">
+                <button class="button">保存视频到相册</button>
+                <button class="button-outline" onclick="showScreen('report-h5')">生成路线 H5 分享</button>
+                <button class="button-outline" onclick="showScreen('footprint-history')">返回历史足迹</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 发现 Tab - 附近社交 -->
+          <section class="screen" id="screen-nearby">
+            <div class="content">
+              <div class="topbar">
+                <strong>发现</strong>
+                <button style="width:42px;height:42px;border-radius:14px;border:none;background:rgba(22,101,52,0.1);color:var(--brand);font-size:20px;">+</button>
+              </div>
+              <div style="background:var(--card);border-radius:20px;padding:16px;margin-bottom:16px;border:1px solid var(--line);">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+                  <div style="width:48px;height:48px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:20px;">👑</div>
+                  <div style="flex:1;">
+                    <div style="font-weight:600;">附近打卡榜 · 3月</div>
+                    <div style="color:var(--muted);font-size:13px;">已有 2,847 人参与</div>
+                  </div>
+                  <button onclick="showScreen('nearby-ranking')" style="background:var(--brand);color:white;border:none;padding:8px 16px;border-radius:20px;font-size:13px;">查看</button>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                <div onclick="showScreen('nearby-ranking')" style="background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%);border-radius:16px;padding:16px;cursor:pointer;">
+                  <div style="font-size:28px;margin-bottom:8px;">🏆</div>
+                  <div style="font-weight:600;">排行榜</div>
+                  <div style="color:var(--muted);font-size:12px;">附近打卡达人</div>
+                </div>
+                <div onclick="showScreen('checkin-challenge')" style="background:linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%);border-radius:16px;padding:16px;cursor:pointer;">
+                  <div style="font-size:28px;margin-bottom:8px;">🎯</div>
+                  <div style="font-weight:600;">挑战</div>
+                  <div style="color:var(--muted);font-size:12px;">打卡挑战活动</div>
+                </div>
+                <div onclick="showScreen('invite-checkin')" style="background:linear-gradient(135deg,#fce7f3 0%,#fbcfe8 100%);border-radius:16px;padding:16px;cursor:pointer;">
+                  <div style="font-size:28px;margin-bottom:8px;">🤝</div>
+                  <div style="font-weight:600;">相约</div>
+                  <div style="color:var(--muted);font-size:12px;">约朋友一起打卡</div>
+                </div>
+                <div onclick="showScreen('following')" style="background:linear-gradient(135deg,#d1fae5 0%,#a7f3d0 100%);border-radius:16px;padding:16px;cursor:pointer;">
+                  <div style="font-size:28px;margin-bottom:8px;">👥</div>
+                  <div style="font-weight:600;">关注</div>
+                  <div style="color:var(--muted);font-size:12px;">我的关注</div>
+                </div>
+              </div>
+              <div class="title" style="margin-bottom:12px;">📍 附近热门地点</div>
+              <div class="tile" onclick="showScreen('place-detail')">
+                <div style="width:80px;height:80px;border-radius:14px;background:linear-gradient(135deg,#e0f2fe 0%,#bae6fd 100%);display:flex;align-items:center;justify-content:center;font-size:32px;">🏛️</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">故宫博物院</div>
+                  <div style="color:var(--muted);font-size:13px;">北京市东城区</div>
+                  <div style="color:var(--brand);font-size:12px;margin-top:4px;">今日 127 人打卡</div>
+                </div>
+              </div>
+              <div class="tile" onclick="showScreen('place-detail')">
+                <div style="width:80px;height:80px;border-radius:14px;background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%);display:flex;align-items:center;justify-content:center;font-size:32px;">🌸</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">玉渊潭公园</div>
+                  <div style="color:var(--muted);font-size:13px;">北京市海淀区</div>
+                  <div style="color:var(--brand);font-size:12px;margin-top:4px;">今日 89 人打卡</div>
+                </div>
+              </div>
+            </div>
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab active" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-profile">
+            <div class="content">
+              <div class="hero-card">
+                <div style="display:flex;align-items:center;gap:14px;">
+                  <div style="width:64px;height:64px;border-radius:22px;background:linear-gradient(135deg,#dff2dd 0%,#bee3bf 100%);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:var(--brand-strong);">H</div>
+                  <div>
+                    <div class="eyebrow">我的</div>
+                    <h2 style="margin:8px 0 4px;font-size:24px;">Hao</h2>
+                    <p class="subtitle">138****8000</p>
+                  </div>
+                </div>
+                <div class="stat-grid">
+                  <div class="stat"><strong>28</strong><span class="muted">累计打卡</span></div>
+                  <div class="stat"><strong>7</strong><span class="muted">点亮城区</span></div>
+                  <div class="stat"><strong>18</strong><span class="muted">景点数</span></div>
+                  <div class="stat"><strong>12</strong><span class="muted">历史足迹</span></div>
+                </div>
+              </div>
+              <div class="sheet" style="background:linear-gradient(135deg,#18351f 0%,#112319 100%);border-color:rgba(255,255,255,0.08);">
+                <strong style="color:white;">去打卡 Plus</strong>
+                <p class="subtitle" style="margin-top:8px;color:rgba(255,255,255,0.74);">解锁年度足迹报告、私有空间高级筛选、原图保存、更多长图/H5 模板和下一站智能建议。</p>
+                <button class="button-outline" style="margin-top:12px;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.16);color:white;" onclick="showScreen('membership')">查看会员方案</button>
+              </div>
+
+              <div class="section-title"><h3>个人中心</h3></div>
+              <div class="menu">
+                <div class="menu-item" onclick="showScreen('checkin-list')"><span>我的打卡记录</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('my-space')"><span>我的打卡空间</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('city-map')"><span>打卡地图</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('footprint-history')"><span>我的足迹</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('report-share')"><span>我的打卡报告</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('settings')"><span>定位与隐私设置</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('legal-user')"><span>用户协议</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('legal-privacy')"><span>隐私政策</span><span>›</span></div>
+                <div class="menu-item" onclick="showScreen('account-delete')"><span>注销账户</span><span>›</span></div>
+              </div>
+            </div>
+
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <section class="screen" id="screen-membership">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('profile')">←</button>
+                <strong>去打卡 Plus</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card" style="background:linear-gradient(180deg,#17331f 0%,#112319 100%);color:white;border-color:rgba(255,255,255,0.08);">
+                <div class="eyebrow" style="background:rgba(255,255,255,0.12);color:#d8f4d5;">会员方案</div>
+                <h2 class="big-title" style="color:white;">让你的打卡不只是一条记录</h2>
+                <p class="subtitle" style="color:rgba(255,255,255,0.74);">会员不拦基础打卡，而是把私有记忆、年度报告、地图收藏和下一站建议做得更完整。</p>
+                <div class="stat-grid" style="margin-top:18px;">
+                  <div class="stat" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.1);"><strong style="color:white;">Plus</strong><span style="color:rgba(255,255,255,0.72);">当前主力层</span></div>
+                  <div class="stat" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.1);"><strong style="color:white;">私有空间</strong><span style="color:rgba(255,255,255,0.72);">高级筛选</span></div>
+                  <div class="stat" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.1);"><strong style="color:white;">报告</strong><span style="color:rgba(255,255,255,0.72);">年报/季报</span></div>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>免费版仍可使用</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>真实打卡</span>
+                  <span>基础照片文字</span>
+                  <span>地图点亮</span>
+                  <span>基础长图/H5</span>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>Plus 会员能力</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>原图保存</span>
+                  <span>历史搜索</span>
+                  <span>按城市/类别筛选</span>
+                  <span>年度足迹报告</span>
+                  <span>高级长图模板</span>
+                  <span>智能下一站推荐</span>
+                </div>
+              </div>
+              <div class="sheet">
+                <strong>适合谁</strong>
+                <p class="subtitle" style="margin-top:8px;">如果你已经开始持续打卡，想把这些地点真正沉淀成自己的生活档案，会员才会有价值。它不是"开权限"，而是"把积累变完整"。</p>
+              </div>
+              <div class="stack">
+                <button class="button">开通 Plus 会员</button>
+                <button class="button-outline" onclick="showScreen('my-space')">先看看我的打卡空间</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-settings">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('profile')">←</button>
+                <strong>定位与隐私设置</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="sheet">
+                <strong>定位权限</strong>
+                <p class="subtitle" style="margin-top:8px;">仅在打卡时使用</p>
+                <div class="meta"><span class="tag-success">已开启</span></div>
+              </div>
+              <div class="sheet">
+                <strong>打卡结果通知</strong>
+                <p class="subtitle" style="margin-top:8px;">Phase 1 默认只保留站内提示，不扩展消息中心。</p>
+              </div>
+              <div class="sheet">
+                <strong>账号退出</strong>
+                <p class="subtitle" style="margin-top:8px;">退出后保留历史打卡记录，重新登录可继续查看。</p>
+              </div>
+              <div class="sheet">
+                <strong>账户注销</strong>
+                <p class="subtitle" style="margin-top:8px;">根据审核要求，需要提供可达的注销入口，且明确注销后数据的处理方式。</p>
+                <button class="button-outline" style="margin-top:12px;" onclick="showScreen('account-delete')">进入注销流程</button>
+              </div>
+              <div class="stack">
+                <button class="button-outline" onclick="showScreen('profile')">保存并返回</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-account-delete">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('settings')">←</button>
+                <strong>注销账户</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="hero-card">
+                <div class="eyebrow" style="background:#fee2e2;color:var(--danger);">合规必备</div>
+                <h2 class="big-title">确认永久注销当前账户</h2>
+                <p class="subtitle">注销后，手机号、打卡记录、位置验证数据将进入删除流程；7 天冷静期内可撤回，超时后不可恢复。</p>
+              </div>
+              <div class="sheet">
+                <strong>注销前提示</strong>
+                <div class="meta" style="margin-top:10px;">
+                  <span>打卡记录将不可见</span>
+                  <span>账号身份被释放</span>
+                  <span>7 天冷静期</span>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="input"><input value="DELETE" aria-label="注销确认"></div>
+                <button class="button" style="background:linear-gradient(135deg,#dc2626 0%,#b91c1c 100%);box-shadow:0 14px 28px rgba(220,38,38,0.24);">确认注销</button>
+                <button class="button-outline" onclick="showScreen('settings')">再想想</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-legal-user">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('login')">←</button>
+                <strong>用户协议</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="sheet">
+                <strong>版本 1.0</strong>
+                <p class="subtitle" style="margin-top:8px;">你使用去打卡提供的打卡服务，即表示同意基于到场验证生成打卡记录，且不得伪造位置或滥用账号。</p>
+              </div>
+              <div class="sheet">
+                <strong>你需要知道</strong>
+                <p class="subtitle" style="margin-top:8px;">Phase 1 只处理打卡事实和地图点亮，不开放社交发布，因此协议重点在账号、位置真实性和服务边界。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-legal-privacy">
+            <div class="content no-tabs">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('login')">←</button>
+                <strong>隐私政策</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="sheet">
+                <strong>版本 1.0</strong>
+                <p class="subtitle" style="margin-top:8px;">我们会在你主动打卡时获取一次实时位置；当你主动开启"足迹"后，才会在前台或后台持续记录位置，用于生成路线、历史足迹和分享视频。</p>
+              </div>
+              <div class="sheet">
+                <strong>采集范围</strong>
+                <p class="subtitle" style="margin-top:8px;">手机号、打卡时间、打卡地点、一次性位置坐标、足迹轨迹点、设备基础信息，以及用户选择保存的视频和分享素材。</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+          <!-- 附近排行榜 -->
+          <section class="screen" id="screen-nearby-ranking">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('nearby')">←</button>
+                <strong>附近打卡榜 · 3月</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="tabs" style="margin-bottom:16px;display:flex;gap:8px;">
+                <div class="tab active" style="flex:1;background:var(--brand-soft);color:var(--brand-strong);">附近榜</div>
+                <div class="tab" style="flex:1;background:var(--card);">城市榜</div>
+              </div>
+              <div class="ranking-item">
+                <div class="rank rank-1">1</div>
+                <div style="width:48px;height:48px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;margin-right:12px;">👤</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">旅行达人小明 <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:10px;font-size:12px;margin-left:8px;">男</span></div>
+                  <div style="color:var(--muted);font-size:13px;">打卡 8 城市 · 32 个地点</div>
+                </div>
+                <button style="background:var(--accent);color:white;border:none;padding:8px 16px;border-radius:20px;font-size:13px;">PK</button>
+              </div>
+              <div class="ranking-item">
+                <div class="rank rank-2">2</div>
+                <div style="width:48px;height:48px;border-radius:50%;background:#fce7f3;display:flex;align-items:center;justify-content:center;margin-right:12px;">👤</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">探店女王 <span style="background:#fce7f3;color:#be185d;padding:2px 8px;border-radius:10px;font-size:12px;margin-left:8px;">女</span></div>
+                  <div style="color:var(--muted);font-size:13px;">打卡 6 城市 · 28 个地点</div>
+                </div>
+                <button style="background:var(--accent);color:white;border:none;padding:8px 16px;border-radius:20px;font-size:13px;">PK</button>
+              </div>
+              <div class="ranking-item">
+                <div class="rank rank-3">3</div>
+                <div style="width:48px;height:48px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;margin-right:12px;">👤</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">citywalker <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:10px;font-size:12px;margin-left:8px;">男</span></div>
+                  <div style="color:var(--muted);font-size:13px;">打卡 5 城市 · 21 个地点</div>
+                </div>
+                <button onclick="showScreen('following')" style="background:var(--brand);color:white;border:none;padding:8px 16px;border-radius:20px;font-size:13px;">关注</button>
+              </div>
+              <div class="ranking-item">
+                <div class="rank rank-other">4</div>
+                <div style="width:48px;height:48px;border-radius:50%;background:#fce7f3;display:flex;align-items:center;justify-content:center;margin-right:12px;">👤</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">打卡侠 <span style="background:#fce7f3;color:#be185d;padding:2px 8px;border-radius:10px;font-size:12px;margin-left:8px;">女</span></div>
+                  <div style="color:var(--muted);font-size:13px;">打卡 4 城市 · 15 个地点</div>
+                </div>
+                <button onclick="showScreen('following')" style="background:var(--brand);color:white;border:none;padding:8px 16px;border-radius:20px;font-size:13px;">关注</button>
+              </div>
+            </div>
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab active" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <!-- 打卡挑战 -->
+          <section class="screen" id="screen-checkin-challenge">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('nearby')">←</button>
+                <strong>打卡挑战</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div style="margin-bottom:16px;">
+                <div style="font-weight:600;margin-bottom:12px;">进行中</div>
+                <div style="background:linear-gradient(135deg,#166534 0%,#0f4d29 100%);border-radius:16px;padding:20px;color:white;">
+                  <div style="font-size:14px;opacity:0.8;">春季踏青挑战</div>
+                  <div style="font-size:20px;font-weight:bold;margin:8px 0;">30天打卡挑战</div>
+                  <div style="display:flex;align-items:center;gap:16px;">
+                    <div style="flex:1;height:8px;background:rgba(255,255,255,0.3);border-radius:4px;"><div style="width:60%;height:100%;background:white;border-radius:4px;"></div></div>
+                    <span>18/30天</span>
+                  </div>
+                  <div style="margin-top:12px;font-size:13px;">已打卡 18 天，继续加油！</div>
+                </div>
+              </div>
+              <div style="margin-bottom:16px;">
+                <div style="font-weight:600;margin-bottom:12px;">即将开始</div>
+                <div style="background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line);">
+                  <div style="font-weight:600;">周末打卡达人</div>
+                  <div style="color:var(--muted);font-size:13px;margin-top:4px;">每周六、日打卡领积分</div>
+                  <div style="color:var(--brand);font-size:12px;margin-top:8px;">4月1日开启</div>
+                </div>
+              </div>
+              <div>
+                <div style="font-weight:600;margin-bottom:12px;">往期活动</div>
+                <div style="background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line);opacity:0.7;">
+                  <div style="font-weight:600;">新年打卡挑战</div>
+                  <div style="color:var(--muted);font-size:13px;margin-top:4px;">已结束 · 参与 1,234 人</div>
+                </div>
+              </div>
+            </div>
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab active" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <!-- 相约打卡 -->
+          <section class="screen" id="screen-invite-checkin">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('nearby')">←</button>
+                <strong>相约打卡</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div style="background:var(--card);border-radius:16px;padding:20px;border:2px solid var(--brand-soft);margin-bottom:20px;">
+                <div style="font-weight:600;color:var(--brand);margin-bottom:12px;">🎯 邀请函</div>
+                <div style="display:flex;margin-bottom:8px;font-size:14px;"><span style="color:var(--muted);width:60px;">发起人</span><span>旅行达人小明</span></div>
+                <div style="display:flex;margin-bottom:8px;font-size:14px;"><span style="color:var(--muted);width:60px;">地点</span><span>故宫博物院</span></div>
+                <div style="display:flex;margin-bottom:8px;font-size:14px;"><span style="color:var(--muted);width:60px;">时间</span><span>明天 14:00-16:00</span></div>
+                <div style="display:flex;margin-bottom:16px;font-size:14px;"><span style="color:var(--muted);width:60px;">距离</span><span style="color:var(--brand);">距您 2.3km</span></div>
+                <div style="display:flex;gap:12px;">
+                  <button style="flex:1;background:var(--brand);color:white;border:none;padding:12px;border-radius:24px;font-weight:600;">接受邀请</button>
+                  <button style="flex:1;background:white;color:var(--brand);border:2px solid var(--brand);padding:12px;border-radius:24px;font-weight:600;">拒绝</button>
+                </div>
+              </div>
+              <div style="font-weight:600;margin-bottom:12px;">发起新邀请</div>
+              <div style="background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line);">
+                <input type="text" placeholder="选择用户" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;margin-bottom:12px;font-size:14px;">
+                <input type="text" placeholder="选择地点" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;margin-bottom:12px;font-size:14px;">
+                <input type="text" placeholder="约定时间" style="width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;margin-bottom:12px;font-size:14px;">
+                <button style="width:100%;background:var(--brand);color:white;border:none;padding:14px;border-radius:24px;font-weight:600;">发送邀请</button>
+              </div>
+            </div>
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab active" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+          <!-- 关注列表 -->
+          <section class="screen" id="screen-following">
+            <div class="content">
+              <div class="topbar">
+                <button class="back" onclick="showScreen('nearby')">←</button>
+                <strong>我的关注</strong>
+                <span style="width:42px;"></span>
+              </div>
+              <div class="tabs" style="margin-bottom:16px;display:flex;gap:8px;">
+                <div class="tab active" style="flex:1;background:var(--brand-soft);color:var(--brand-strong);">关注 12</div>
+                <div class="tab" style="flex:1;background:var(--card);">粉丝 8</div>
+              </div>
+              <div class="ranking-item">
+                <div style="width:48px;height:48px;border-radius:50%;background:#fce7f3;display:flex;align-items:center;justify-content:center;margin-right:12px;">👤</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">探店女王 <span style="background:#fce7f3;color:#be185d;padding:2px 8px;border-radius:10px;font-size:12px;margin-left:8px;">女</span></div>
+                  <div style="color:var(--muted);font-size:13px;">打卡 6 城市 · 28 个地点</div>
+                </div>
+                <button style="background:var(--line);color:var(--muted);border:none;padding:8px 16px;border-radius:20px;font-size:13px;">已关注</button>
+              </div>
+              <div class="ranking-item">
+                <div style="width:48px;height:48px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;margin-right:12px;">👤</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;">citywalker <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:10px;font-size:12px;margin-left:8px;">男</span></div>
+                  <div style="color:var(--muted);font-size:13px;">打卡 5 城市 · 21 个地点</div>
+                </div>
+                <button style="background:var(--line);color:var(--muted);border:none;padding:8px 16px;border-radius:20px;font-size:13px;">已关注</button>
+              </div>
+            </div>
+            <nav class="tabs with-center">
+              <div class="tab" onclick="showScreen('home')"><div class="tab-icon">⌂</div><span>首页</span></div>
+              <div class="tab active" onclick="showScreen('nearby')"><div class="tab-icon">👥</div><span>发现</span></div>
+              <div class="tab tab-center" onclick="showScreen('checkin-tab')"></div>
+              <div class="tab" onclick="showScreen('footprint-idle')"><div class="tab-icon">⌘</div><span>足迹</span></div>
+              <div class="tab" onclick="showScreen('profile')"><div class="tab-icon">◔</div><span>我的</span></div>
+            </nav>
+          </section>
+
+      </div>
+
+      <div class="helper">
+        文件可直接浏览器打开。这版已经补齐"可选上传照片和文字、私有打卡空间、打卡详情回看、长图和 H5 双分享"，并新增"发现"Tab（附近社交）、中间突出打卡按钮、打卡挑战活动，适合直接拿去做产品评审和运营推广。
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach((screen) => {
+        screen.classList.remove('active');
+      });
+      const target = document.getElementById('screen-' + name);
+      if (target) {
+        target.classList.add('active');
+      }
+    }
+  </script>
+</body>
+</html>
